@@ -1,0 +1,14 @@
+51 query tests and 7 direct checks passed
+X = bob
+X = clara
+X = dana
+T = (arr _G2 _G2)
+M = (lam (x0\ x0))
+X = alice
+F = (x0\ (f x0 x0))
+outside Miller fragment
+type error (incompatible types Atom(Nat(0)) and Fun(Atom(Nat(21)),Atom(Nat(13))))
+?- parent X dana.
+X = bob
+?- P = parent, P bob X.
+P = parent, X = dana
