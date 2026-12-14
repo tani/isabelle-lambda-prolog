@@ -9,6 +9,37 @@ if grep -nwE 'fallback|unifyM|unifyC' Logic/generated/code/LP.scala src/*.scala;
 ./lp both examples/hoas.lp 'cbn (app (lam (x\ x)) (lam (x\ x))) M.'
 ./lp both examples/typed.lp 'apply child bob X.'
 ./lp --mgu 'pi x\ F x = f x x.'
-./lp --mgu 'F a = b.'
-if ./lp both examples/family.lp 'parent alice.'; then exit 1; else test "$?" = 2; fi
-printf 'parent X dana.\nP = parent, P bob X.\n' | ./lp both examples/family.lp --batch
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+check_status() {
+  expected=$1
+  shift
+  actual=0
+  ./lp "$@" >"$tmp/out" 2>"$tmp/err" || actual=$?
+  if [ "$actual" != "$expected" ]; then
+    cat "$tmp/out" "$tmp/err" >&2
+    echo "Expected exit $expected, got $actual for $*" >&2
+    exit 1
+  fi
+}
+for mode in naive wam both; do
+  check_status 3 "$mode" /dev/null 'F a = b.'
+  test ! -s "$tmp/out"
+  grep -F 'Miller pattern violation: F a = b' "$tmp/err"
+  check_status 3 "$mode" /dev/null 'F a = b ; F = (x\ b).'
+  grep -Fx 'F = (x0\ b)' "$tmp/out"
+  grep -Fq 'Miller pattern violation' "$tmp/err"
+done
+check_status 3 --mgu 'F a = b, a = a.'
+grep -F 'Miller pattern violation: F a = b' "$tmp/err"
+check_status 0 both /dev/null 'a = b.'
+grep -Fx 'no answer' "$tmp/out"
+test ! -s "$tmp/err"
+check_status 4 both /dev/null 'true.' 1
+grep -F 'Search depth exceeded' "$tmp/err"
+check_status 2 both examples/family.lp 'parent alice.'
+grep -Fq 'type error' "$tmp/err"
+printf 'F a = b.\nparent bob X.\n' > "$tmp/queries"
+check_status 3 both examples/family.lp --batch < "$tmp/queries"
+grep -Fx 'X = dana' "$tmp/out"
+grep -Fq 'Miller pattern violation' "$tmp/err"

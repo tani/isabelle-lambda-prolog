@@ -14,7 +14,7 @@ object Tests {
     }.mkString(" | ")
     var failures = 0
     def test(db: String,q: String,expect: String,depth: Int = 48): Unit = {
-      val printed = Main.run("both",db,q,depth).mkString(" | ")
+      val printed = Main.run("both",db,q,depth).answers.mkString(" | ")
       if (rename(printed) != rename(expect)) {
         failures += 1
         println(s"$q [$printed] expected [$expect]")
@@ -77,7 +77,8 @@ object Tests {
     test("", "F a = b.", "")
     test("", "F = (x\\ f x), F a = f a.", "F = f")
     test("", "pi x\\ F x x = f x.", "")
-    require(Main.direct("F a = b.")=="outside Miller fragment")
+    try { Main.direct("F a = b."); sys.error("expected a Miller error") }
+    catch { case e: Main.MillerError => require(e.getMessage.contains("F a = b")) }
     require(Main.direct("a = b.")=="no unifier")
     require(Main.direct("pi x\\ F x = x.")=="F = (x0\\ x0)")
     val c = (_: LP.nat) => Main.prop
@@ -86,7 +87,39 @@ object Tests {
     require(LP.executeNaive(Main.n(10),c,Nil,Nil,g).isEmpty)
     require(LP.executeWam(Main.n(10),c,Nil,Nil,g).isEmpty)
     require(LP.backend(c,Nil,List((Nil,(Main.data,(LP.Global(Main.zero),LP.Global(Main.zero))))))==LP.TypeError())
+    def report(q: String, program: String = "", bound: Int = 48): Main.Result = {
+      val a = Main.run("naive",program,q,bound)
+      require(a==Main.run("wam",program,q,bound),s"different reports for $q")
+      require(a==Main.run("both",program,q,bound))
+      count += 1
+      a
+    }
+    val outside = report("F a = b.")
+    require(outside.status==3 && outside.answers.isEmpty && outside.errors.head.contains("F a = b"))
+    require(report("a = b.") == Main.Result(Nil,Nil,false))
+    require(report("pi x\\ F x x = x.").errors.head.contains("F x0 x0 = x0"))
+    require(report("pi x\\ F x = b.").errors.isEmpty)
+    require(report("F = (x\\ b), F a = b.").status==0)
+    require(report("F a = b, F = (x\\ b).").status==3)
+    val mixed = report("F a = b ; F = (x\\ b) ; F = (x\\ b).")
+    require(mixed.status==3 && mixed.answers==List.fill(2)("F = (x0\\ b)"))
+    require(report("p (F a).","p b.").errors.head.contains("p (F a) = p b"))
+    require(report("P a.","p a.").errors.head.contains("P a = p a"))
+    require(report("p.","p :- F a = b.").status==3)
+    require(report("p.","p :- p.",5)==Main.Result(Nil,Nil,true))
+    require(report("F a = b.","",1).status==3)
+    require(report("F a = b.","",0).status==4)
+    require(report("true ; F a = b.","",1).status==4)
+    val partial = report("F a = b ; true.","",2)
+    require(partial.cutoff && partial.status==3 && partial.errors.size==1)
+    require(report("true ; F a = b ; true.").answers.size==2)
+    require(report("pi x\\ F (f x) = x.").status==3)
+    require(report("pi x\\ pi y\\ F y x = G x y.").status==0)
+    require(report("F a = b ; F a = b.").errors.size==1)
+    val badType = List(LP.Rejected[Main.Answer](LP.IllTyped()))
+    require(LP.reportNaive(Main.n(1),c,Nil,Nil,g)==badType)
+    require(LP.reportWam(Main.n(1),c,Nil,Nil,g)==badType)
     require(failures==0,s"$failures failed")
-    println(s"$count query tests and 7 direct checks passed")
+    println(s"$count query tests and 9 direct checks passed")
   }
 }

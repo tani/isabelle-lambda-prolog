@@ -1,4 +1,4 @@
-Started at Sun Dec 13 16:28:13 GMT+9 2026 (polyml-5.9.2_x86_64_32-linux on [redacted])
+Started at Tue Dec 15 01:00:50 GMT+9 2026 (polyml-5.9.2_x86_64_32-linux on [redacted])
 ISABELLE_TOOL_JAVA_OPTIONS="-Djava.awt.headless=true -Xms512m -Xmx4g -Xss16m"
 ISABELLE_BUILD_OPTIONS=""
 
@@ -22,16 +22,16 @@ Cleaned LP_Types
 Cleaned LP_Kernel
 Cleaned LP_Search
 Building LP_Base ...
-LP_Base: theory HOL-Proofs-Lambda.ListOrder
-LP_Base: theory HOL-Proofs-Lambda.Lambda
-LP_Base: theory HOL-Proofs-Lambda.Commutation
 LP_Base: theory HOL-Library.Code_Abstract_Nat
+LP_Base: theory HOL-Proofs-Lambda.ListOrder
+LP_Base: theory HOL-Proofs-Lambda.Commutation
+LP_Base: theory HOL-Proofs-Lambda.Lambda
 LP_Base: theory HOL-Library.Code_Target_Nat
 LP_Base: theory LP_Base.Patterns
-LP_Base: theory HOL-Library.Code_Abstract_Nat 100% (0.465s cumulated time)
-LP_Base: theory HOL-Library.Code_Target_Nat 100% (0.591s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.Commutation 100% (0.863s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.ListOrder 100% (1.115s cumulated time)
+LP_Base: theory HOL-Library.Code_Abstract_Nat 100% (1.020s cumulated time)
+LP_Base: theory HOL-Library.Code_Target_Nat 100% (1.296s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.Commutation 100% (1.762s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.ListOrder 100% (2.519s cumulated time)
 LP_Base: theory HOL-Proofs-Lambda.ListApplication
 LP_Base: theory HOL-Proofs-Lambda.ParRed
 LP_Base: theory HOL-Proofs-Lambda.LambdaType
@@ -39,85 +39,89 @@ LP_Base: theory HOL-Proofs-Lambda.ListBeta
 LP_Base: theory HOL-Proofs-Lambda.InductTermi
 LP_Base: theory HOL-Proofs-Lambda.Eta
 LP_Base: theory HOL-Proofs-Lambda.StrongNorm
-LP_Base: theory HOL-Proofs-Lambda.Lambda 100% (1.861s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.ParRed 100% (0.625s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.ListApplication 100% (0.378s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.ListBeta 100% (0.970s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.InductTermi 100% (0.179s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.Lambda 100% (4.440s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.ListApplication 100% (0.343s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.ParRed 100% (1.272s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.ListBeta 100% (1.356s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.InductTermi 100% (0.402s cumulated time)
 LP_Base: theory LP_Base.Solve
 LP_Base: theory LP_Base.Spines
-LP_Base: theory LP_Base.Patterns 100% (3.797s cumulated time)
-LP_Base: theory LP_Base.Spines 100% (0.236s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.Eta 100% (4.335s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.LambdaType 100% (3.237s cumulated time)
-LP_Base: theory HOL-Proofs-Lambda.StrongNorm 100% (1.221s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.LambdaType 100% (5.067s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.StrongNorm 100% (1.583s cumulated time)
+LP_Base: theory LP_Base.Patterns 100% (6.223s cumulated time)
+LP_Base: theory LP_Base.Spines 100% (0.410s cumulated time)
+LP_Base: theory HOL-Proofs-Lambda.Eta 100% (6.817s cumulated time)
 LP_Base: theory LP_Base.Reify
+LP_Base: theory LP_Base.Solve 100% (6.248s cumulated time)
 LP_Base: theory LP_Base.Canonical
-LP_Base: theory LP_Base.Solve 100% (3.198s cumulated time)
-LP_Base: theory LP_Base.Reify 100% (0.661s cumulated time)
-LP_Base: theory LP_Base.Canonical 100% (1.354s cumulated time)
-Timing LP_Base (5 threads, 8.534s elapsed time, 27.402s cpu time, 2.059s GC time, factor 3.21)
-Finished LP_Base (0:00:14 elapsed time, 0:00:35 cpu time, factor 2.44)
+LP_Base: theory LP_Base.Reify 100% (1.550s cumulated time)
+LP_Base: theory LP_Base.Canonical 100% (2.584s cumulated time)
+Timing LP_Base (5 threads, 14.769s elapsed time, 39.972s cpu time, 1.668s GC time, factor 2.71)
+Finished LP_Base (0:00:23 elapsed time, 0:00:51 cpu time, factor 2.18)
 Building LP_Types ...
 LP_Types: theory LP_Types.STLC
 LP_Types: theory LP_Types.Long
 LP_Types: theory LP_Types.Typed
+LP_Types: theory LP_Types.STLC 100% (2.942s cumulated time)
 LP_Types: theory LP_Types.Bridge
 LP_Types: theory LP_Types.Principal
-LP_Types: theory LP_Types.STLC 100% (2.201s cumulated time)
-LP_Types: theory LP_Types.Long 100% (1.373s cumulated time)
-LP_Types: theory LP_Types.Typed 100% (1.514s cumulated time)
+LP_Types: theory LP_Types.Long 100% (2.235s cumulated time)
+LP_Types: theory LP_Types.Typed 100% (2.493s cumulated time)
 LP_Types: theory LP_Types.Raw
+LP_Types: theory LP_Types.Bridge 100% (2.010s cumulated time)
+LP_Types: theory LP_Types.Principal 100% (0.650s cumulated time)
 LP_Types: theory LP_Types.Input
 LP_Types: theory LP_Types.Output
 LP_Types: theory LP_Types.End_To_End
 LP_Types: theory LP_Types.Decode
 LP_Types: theory LP_Types.Normalize
-LP_Types: theory LP_Types.Bridge 100% (1.353s cumulated time)
-LP_Types: theory LP_Types.Principal 100% (0.492s cumulated time)
-LP_Types: theory LP_Types.Raw 100% (1.116s cumulated time)
-LP_Types: theory LP_Types.Input 100% (0.930s cumulated time)
-LP_Types: theory LP_Types.Output 100% (1.130s cumulated time)
-LP_Types: theory LP_Types.End_To_End 100% (0.198s cumulated time)
-LP_Types: theory LP_Types.Decode 100% (0.817s cumulated time)
 LP_Types: theory LP_Types.Export
 LP_Types: theory LP_Types.Checks
-LP_Types: theory LP_Types.Normalize 100% (0.682s cumulated time)
-LP_Types: theory LP_Types.Export 100% (0.360s cumulated time)
-LP_Types: theory LP_Types.Checks 100% (0.180s cumulated time)
-Timing LP_Types (5 threads, 5.106s elapsed time, 12.871s cpu time, 0.970s GC time, factor 2.52)
-Finished LP_Types (0:00:10 elapsed time, 0:00:19 cpu time, factor 1.90)
+LP_Types: theory LP_Types.Raw 100% (1.865s cumulated time)
+LP_Types: theory LP_Types.Input 100% (1.103s cumulated time)
+LP_Types: theory LP_Types.Output 100% (1.154s cumulated time)
+LP_Types: theory LP_Types.End_To_End 100% (0.197s cumulated time)
+LP_Types: theory LP_Types.Decode 100% (0.924s cumulated time)
+LP_Types: theory LP_Types.Normalize 100% (1.407s cumulated time)
+LP_Types: theory LP_Types.Export 100% (0.620s cumulated time)
+LP_Types: theory LP_Types.Checks 100% (0.259s cumulated time)
+Timing LP_Types (5 threads, 7.931s elapsed time, 19.517s cpu time, 0.820s GC time, factor 2.46)
+Finished LP_Types (0:00:14 elapsed time, 0:00:28 cpu time, factor 1.96)
 Building LP_Kernel ...
 LP_Kernel: theory LP_Kernel.Static
 LP_Kernel: theory LP_Kernel.Guard
-LP_Kernel: theory LP_Kernel.Static 100% (3.583s cumulated time)
+LP_Kernel: theory LP_Kernel.Static 100% (4.990s cumulated time)
 LP_Kernel: theory LP_Kernel.Store
 LP_Kernel: theory LP_Kernel.Scope
-LP_Kernel: theory LP_Kernel.Guard 100% (1.656s cumulated time)
-LP_Kernel: theory LP_Kernel.Store 100% (0.825s cumulated time)
-LP_Kernel: theory LP_Kernel.Scope 100% (0.851s cumulated time)
-Timing LP_Kernel (5 threads, 6.223s elapsed time, 9.984s cpu time, 0.682s GC time, factor 1.60)
-Finished LP_Kernel (0:00:11 elapsed time, 0:00:17 cpu time, factor 1.48)
+LP_Kernel: theory LP_Kernel.Guard 100% (2.334s cumulated time)
+LP_Kernel: theory LP_Kernel.Store 100% (1.135s cumulated time)
+LP_Kernel: theory LP_Kernel.Scope 100% (1.260s cumulated time)
+Timing LP_Kernel (5 threads, 8.670s elapsed time, 15.140s cpu time, 1.034s GC time, factor 1.75)
+Finished LP_Kernel (0:00:14 elapsed time, 0:00:24 cpu time, factor 1.61)
 Running LP_Search ...
 LP_Search: theory LP_Search.Specialize
 LP_Search: theory LP_Search.Operational
-LP_Search: theory LP_Search.Specialize 100% (1.563s cumulated time)
+LP_Search: theory LP_Search.Specialize 100% (2.249s cumulated time)
 LP_Search: theory LP_Search.Index
 LP_Search: theory LP_Search.Preservation
 LP_Search: theory LP_Search.Search
-LP_Search: theory LP_Search.Operational 100% (2.951s cumulated time)
+LP_Search: theory LP_Search.Operational 100% (4.541s cumulated time)
 LP_Search: theory LP_Search.Bytecode
-LP_Search: theory LP_Search.Search 100% (1.133s cumulated time)
-LP_Search: theory LP_Search.Index 100% (1.679s cumulated time)
-LP_Search: theory LP_Search.Preservation 100% (0.965s cumulated time)
+LP_Search: theory LP_Search.Search 100% (0.722s cumulated time)
+LP_Search: theory LP_Search.Index 100% (1.850s cumulated time)
+LP_Search: theory LP_Search.Preservation 100% (1.247s cumulated time)
 LP_Search: theory LP_Search.Machine
-LP_Search: theory LP_Search.Bytecode 100% (3.208s cumulated time)
+LP_Search: theory LP_Search.Bytecode 100% (3.719s cumulated time)
+LP_Search: theory LP_Search.Diagnostics
+LP_Search: theory LP_Search.Machine 100% (2.008s cumulated time)
+LP_Search: theory LP_Search.Reporting
 LP_Search: theory LP_Search.Unified
-LP_Search: theory LP_Search.Machine 100% (1.503s cumulated time)
-Timing LP_Search (5 threads, 11.298s elapsed time, 19.974s cpu time, 2.040s GC time, factor 1.77)
-Finished LP_Search (0:00:12 elapsed time, 0:00:21 cpu time, factor 1.69)
+LP_Search: theory LP_Search.Diagnostics 100% (4.571s cumulated time)
+LP_Search: theory LP_Search.Reporting 100% (1.964s cumulated time)
+Timing LP_Search (5 threads, 20.517s elapsed time, 36.729s cpu time, 3.593s GC time, factor 1.79)
+Finished LP_Search (0:00:22 elapsed time, 0:00:39 cpu time, factor 1.75)
 Exporting LP_Search ...
 export "./Logic/generated/code/LP.scala"
 
-Finished at Sun Dec 13 16:29:09 GMT+9 2026
-0:00:56 elapsed time, 0:01:33 cpu time, factor 1.65
+Finished at Tue Dec 15 01:02:14 GMT+9 2026
+0:01:24 elapsed time, 0:02:22 cpu time, factor 1.69

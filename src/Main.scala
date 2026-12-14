@@ -273,26 +273,73 @@ object Main {
         outputs.map { case (x,i) => x + " = " + pp(terms(i),Nil) }.mkString(", ")
       }
     }
+
+    // The diagnostic payload has already been checked by HOL. Decode its
+    // global codes and de Bruijn indices using the same names as the query.
+    def violation(eq: Equation): String = {
+      val (local,(_, (lhs,rhs))) = eq
+      val constants = symbols.keys.toVector
+      val vars = names.keys.toVector
+      def binder(i: Int): String = {
+        var id = "x" + i
+        while (symbols.contains(id)) id += "'"
+        id
+      }
+      def pp(t: dB, depth: Int, argument: Boolean = false): String = t match {
+        case Var(j) if int(j) < depth => binder(depth - 1 - int(j))
+        case Var(j) =>
+          val k = int(j) - depth
+          if (k%2 == 0) constants(k/2)
+          else vars.lift(k/2).filterNot(_.startsWith("_#")).getOrElse("_G" + k/2)
+        case Abs(body) => "(" + binder(depth) + "\\ " + pp(body,depth+1) + ")"
+        case App(f,x) =>
+          val s = pp(f,depth) + " " + pp(x,depth,true)
+          if (argument) "(" + s + ")" else s
+      }
+      def side(a: expr) = pp(normalize(eraseT(n(local.size),a)),local.size)
+      val scope = local.indices.map(i => "pi " + binder(i) + "\\ ").mkString
+      s"Miller pattern violation: $scope${side(lhs)} = ${side(rhs)}\n" +
+        "  Each logic variable must be applied only to distinct bound variables."
+    }
   }
 
-  def run(mode: String, db: String, q: String, depth: Int = 128): List[String] = {
+  final case class Result(answers: List[String], errors: List[String], cutoff: Boolean) {
+    def status: Int = if (errors.nonEmpty) 3 else if (cutoff) 4 else 0
+  }
+  final class MillerError(msg: String) extends IllegalArgumentException(msg)
+
+  def run(mode: String, db: String, q: String, depth: Int = 128): Result = {
     require(depth >= 0, "negative depth")
     val reader = new Reader
     val (c,p,x,g) = reader.elaborate(db,q)
-    lazy val a = executeNaive(n(depth),c,p,x,g)
-    lazy val b = executeWam(n(depth),c,p,x,g)
-    // Compare the full branch and the residual types and images of all allocated variables.
+    lazy val a = reportNaive(n(depth),c,p,x,g)
+    lazy val b = reportWam(n(depth),c,p,x,g)
     def view(ans: Answer) = {
       val (z,(pool,(k,m))) = ans
       (z,pool,z.indices.map(i => (k(n(i)),m(meta(n(i))))))
     }
-    val answers = mode match {
-      case "both" => require(a.map(view)==b.map(view),"different answers"); b
+    def comparable(entry: outcome[Answer]) = entry match {
+      case Success(v) => Right(view(v))
+      case Rejected(reason) => Left(reason)
+    }
+    val reports = mode match {
+      case "both" => require(a.map(comparable)==b.map(comparable),"different reports"); b
       case "naive" => a
       case "wam" => b
       case _ => throw new IllegalArgumentException("expected naive, wam or both")
     }
-    answers.map(reader.printer(x))
+    val answers = List.newBuilder[String]
+    val errors = mutable.LinkedHashSet.empty[String]
+    val pp = reader.printer(x)
+    var cutoff = false
+    reports.foreach {
+      case Success(v) => answers += pp(v)
+      case Rejected(LogicalFailure()) => ()
+      case Rejected(IllTyped()) => throw new IllegalArgumentException("ill-typed constraint")
+      case Rejected(PatternError(_,eq)) => errors += reader.violation(eq)
+      case Rejected(DepthExceeded()) => cutoff = true
+    }
+    Result(answers.result(),errors.toList,cutoff)
   }
 
   def direct(query: String): String = {
@@ -313,17 +360,19 @@ object Main {
       case _ => throw new IllegalArgumentException("--mgu expects simultaneous equations, pi or sigma")
     }
     collectEq(g,Nil,alloc(Nil,Nil,x,Nil))
-    backend(c,z,pool) match {
-      case YesMGU(v) => r.printer(x)((z,(pool,v)))
-      case NoSolution() => "no unifier"
-      case NonPattern() => "outside Miller fragment"
-      case TypeError() => throw new IllegalArgumentException("ill-typed constraint")
+    diagnose(c,z,pool) match {
+      case Success(v) => r.printer(x)((z,(pool,v)))
+      case Rejected(LogicalFailure()) => "no unifier"
+      case Rejected(PatternError(_,eq)) => throw new MillerError(r.violation(eq))
+      case Rejected(IllTyped()) => throw new IllegalArgumentException("ill-typed constraint")
+      case Rejected(DepthExceeded()) => sys.error("unexpected cutoff in simultaneous unification")
     }
   }
   def main(args: Array[String]): Unit = try {
     if (args.isEmpty || args.contains("--help")) {
       println("lp [naive|wam|both] file.lp ('query' | --batch) [depth=128]")
       println("lp --mgu 'equations' | --test")
+      println("exit 2: input/type error, 3: Miller pattern violation, 4: depth exceeded")
     } else if (args.length == 2 && args(0) == "--mgu") println(direct(args(1)))
     else {
       require(args.length==3 || args.length==4,"see --help")
@@ -331,10 +380,15 @@ object Main {
       val db = if (args(1)=="-") Source.stdin.mkString
                else Using.resource(Source.fromFile(args(1),"UTF-8"))(_.mkString)
       val depth = args.lift(3).map(_.toInt).getOrElse(128)
+      var status = 0
       def execute(q: String): Unit = {
-        val answers = run(args(0),db,q,depth)
-        if (answers.isEmpty) println("no answer within depth and Miller fragment")
-        else answers.foreach(println)
+        val result = run(args(0),db,q,depth)
+        result.answers.foreach(println)
+        if (result.answers.isEmpty && result.status==0) println("no answer")
+        result.errors.foreach(msg => System.err.println("Error: " + msg))
+        if (result.cutoff) System.err.println(s"Search depth exceeded ($depth)")
+        // A later successful query or cutoff must not mask an earlier violation.
+        if (status != 3 && result.status != 0) status = result.status
       }
       if (args(2)=="--batch") {
         Source.stdin.getLines().map(_.trim).filter(q => q.nonEmpty && !q.startsWith("%")).foreach { q =>
@@ -342,8 +396,10 @@ object Main {
           execute(q)
         }
       } else execute(args(2))
+      if (status!=0) sys.exit(status)
     }
   } catch {
+    case e: MillerError => System.err.println("Error: " + e.getMessage); sys.exit(3)
     case e: IllegalArgumentException => System.err.println(e.getMessage); sys.exit(2)
     case e: java.io.IOException => System.err.println(e.getMessage); sys.exit(2)
   }

@@ -738,6 +738,14 @@ final case class ApplyC(a : canon, b : canon) extends canon
 final case class LambdaC(a : canon) extends canon
 final case class Flex(a : nat, b : List[nat]) extends canon
 
+abstract sealed class fault
+final case class LogicalFailure() extends fault
+final case class IllTyped() extends fault
+final case class PatternError(a : List[typea],
+                               b : (List[typea], (typea, (expr, expr))))
+  extends fault
+final case class DepthExceeded() extends fault
+
 abstract sealed class frame[A, B]
 final case class F[A, B](a : A, b : List[typea], c : List[bindingD], d : B)
   extends frame[A, B]
@@ -748,10 +756,21 @@ final case class St[A, B](a : List[typea],
                            c : List[frame[A, B]])
   extends config[A, B]
 
+abstract sealed class outcome[A]
+final case class Success[A](a : A) extends outcome[A]
+final case class Rejected[A](a : fault) extends outcome[A]
+
 abstract sealed class closure
 final case class Cl(a : nat, b : List[typea], c : expr, d : goal,
                      e : List[bindingD])
   extends closure
+
+abstract sealed class proposal[A]
+final case class Ready[A](a : A) extends proposal[A]
+final case class CheckPool[A](a : List[typea],
+                               b : List[(List[typea], (typea, (expr, expr)))],
+                               c : A)
+  extends proposal[A]
 
 def id[A] : A => A = ((x : A) => x)
 
@@ -806,6 +825,12 @@ def size_list[A](xs : List[A]) : nat = length_tailrec[A](xs, zero_nata)
 def wk(n : nat, js : List[nat], i : nat) : nat =
   (less_nat(i, size_list[nat](js)) match { case true => nth[nat](js, i)
     case false => plus_nata(n, minus_nata(i, size_list[nat](js))) })
+
+def find[A](uu : A => Boolean, x1 : List[A]) : Option[A] = (uu, x1) match {
+  case (uu, Nil) => None
+  case (p, x :: xs) =>
+    (p(x) match { case true => Some[A](x) case false => find[A](p, xs) })
+}
 
 def maps[A, B](f : A => List[B], x1 : List[A]) : List[B] = (f, x1) match {
   case (f, Nil) => Nil
@@ -2109,6 +2134,100 @@ def checkG(g : nat => typea, e : List[typea], x2 : goal) : Boolean = (g, e, x2)
     equal_option[typea](infer(g, e, Nil, t), Some[typea](Atom(zero_nata)))
 }
 
+def alternatives[A](x0 : List[outcome[A]]) : List[outcome[A]] = x0 match {
+  case Nil => List(Rejected[A](LogicalFailure()))
+  case x :: xs => x :: xs
+}
+
+def firstBad(c : nat => typea, z : List[typea],
+              q : List[(List[typea],
+                         (typea,
+                           (expr,
+                             expr)))]) : Option[(List[typea],
+          (typea, (expr, expr)))]
+  =
+  find[(List[typea],
+         (typea,
+           (expr,
+             expr)))](((qa : (List[typea], (typea, (expr, expr)))) =>
+                        ! (patterned(c, z, eraseEq(qa)))),
+                       q)
+
+def diagnose(c : nat => typea, z : List[typea],
+              q : List[(List[typea],
+                         (typea,
+                           (expr,
+                             expr)))]) : outcome[(nat => List[typea],
+           nat => dB)]
+  =
+  (backend(c, z, q) match {
+     case TypeError() => Rejected[(nat => List[typea], nat => dB)](IllTyped())
+     case NonPattern() =>
+       (firstBad(c, z, q) match {
+          case None => Rejected[(nat => List[typea], nat => dB)](IllTyped())
+          case Some(qa) =>
+            Rejected[(nat => List[typea], nat => dB)](PatternError(z, qa))
+        })
+     case NoSolution() =>
+       Rejected[(nat => List[typea], nat => dB)](LogicalFailure())
+     case YesMGU(a) => Success[(nat => List[typea], nat => dB)](a)
+   })
+
+def relabel[A, B](f : A => B, x1 : outcome[A]) : outcome[B] = (f, x1) match {
+  case (f, Success(x)) => Success[B](f(x))
+  case (f, Rejected(r)) => Rejected[B](r)
+}
+
+def terminal(c : nat => typea, z : List[typea],
+              q : List[(List[typea],
+                         (typea,
+                           (expr,
+                             expr)))]) : outcome[(List[typea],
+           (List[(List[typea], (typea, (expr, expr)))],
+             (nat => List[typea], nat => dB)))]
+  =
+  relabel[(nat => List[typea], nat => dB),
+           (List[typea],
+             (List[(List[typea], (typea, (expr, expr)))],
+               (nat => List[typea],
+                 nat =>
+                   dB)))](((r : (nat => List[typea], nat => dB)) =>
+                            (z, (q, r))),
+                           diagnose(c, z, q))
+
+def scana[A, B](f : (nat => typea) =>
+                      (config[A, B]) => List[outcome[config[A, B]]],
+                 c : nat => typea, n : nat,
+                 x3 : outcome[config[A, B]]) : List[outcome[(List[typea],
+                      (List[(List[typea], (typea, (expr, expr)))],
+                        (nat => List[typea], nat => dB)))]]
+  =
+  (f, c, n, x3) match {
+  case (f, c, n, Rejected(r)) =>
+    List(Rejected[(List[typea],
+                    (List[(List[typea], (typea, (expr, expr)))],
+                      (nat => List[typea], nat => dB)))](r))
+  case (f, c, n, Success(St(z, q, gs))) =>
+    (equal_nata(n, zero_nata) match {
+      case true => List(Rejected[(List[typea],
+                                   (List[(List[typea], (typea, (expr, expr)))],
+                                     (nat => List[typea],
+                                       nat => dB)))](DepthExceeded()))
+      case false => (nulla[frame[A, B]](gs) match {
+                      case true => List(terminal(c, z, q))
+                      case false => maps[outcome[config[A, B]],
+  outcome[(List[typea],
+            (List[(List[typea], (typea, (expr, expr)))],
+              (nat => List[typea],
+                nat =>
+                  dB)))]](((a : outcome[config[A, B]]) =>
+                            scana[A, B](f, c, minus_nata(n, one_nata), a)),
+                           alternatives[config[A,
+        B]]((f(c))(St[A, B](z, q, gs))))
+                      })
+      })
+}
+
 def rigidEnv(c : nat => typea, p : nat) : typea =
   c(times_nata(nat_of_integer(BigInt(2)), p))
 
@@ -2131,6 +2250,13 @@ def typecheck(c : nat => typea, p : List[clause], x : List[typea],
                        checkRule(((aa : nat) => rigidEnv(c, aa)), a)),
                       p)
 
+def decide[A](c : nat => typea, x1 : proposal[A]) : outcome[A] = (c, x1) match {
+  case (c, Ready(a)) => Success[A](a)
+  case (c, CheckPool(z, q, a)) =>
+    relabel[(nat => List[typea], nat => dB),
+             A](((_ : (nat => List[typea], nat => dB)) => a), diagnose(c, z, q))
+}
+
 def closeRule(x0 : clause) : closure = x0 match {
   case Rule(p, x, h, b) => Cl(p, x, h, b, Nil)
 }
@@ -2148,6 +2274,321 @@ def executeWam(n : nat, c : nat => typea, p : List[clause], x : List[typea],
     x, g))
     case false => Nil })
 
+def tryBlock[A](c : nat => typea, d : A, l : List[typea], a : expr,
+                 za : List[typea],
+                 q : List[(List[typea], (typea, (expr, expr)))],
+                 gs : List[frame[A, opn]],
+                 x7 : block) : proposal[config[A, opn]]
+  =
+  (c, d, l, a, za, q, gs, x7) match {
+  case (c, d, l, a, za, q, gs, Allocate(x, h, b, z)) =>
+    {
+      val w = extend(za, l, x) : (List[typea])
+      val f = alloc(za, l, x, z) : (List[bindingD])
+      val r =
+        constrain(c, w, q, l, Atom(zero_nata), a,
+                   arg(l, f, h)) : (List[(List[typea], (typea, (expr, expr)))]);
+      CheckPool[config[A, opn]](w, r,
+                                 St[A, opn](w, r, F[A, opn](d, l, f, b) :: gs))
+    }
+}
+
+def proposeVM(c : nat => typea,
+               x1 : config[(indexT[block], List[block]),
+                            opn]) : List[proposal[config[(indexT[block],
+                   List[block]),
+                  opn]]]
+  =
+  (c, x1) match {
+  case (c, St(z, q, F(d, l, e, Unify(t, a, b)) :: gs)) =>
+    {
+      val r =
+        constrain(c, z, q, l, t, arg(l, e, a),
+                   arg(l, e, b)) : (List[(List[typea], (typea, (expr, expr)))]);
+      List(CheckPool[config[(indexT[block], List[block]),
+                             opn]](z, r,
+                                    St[(indexT[block], List[block]),
+opn](z, r, gs)))
+    }
+  case (c, St(z, q, F(d, l, e, Execute(p, t)) :: gs)) =>
+    map[block,
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : block) =>
+                                   tryBlock[(indexT[block],
+      List[block])](c, d, l, arg(l, e, t), z, q, gs, a)),
+                                  lookupT[block](fst[indexT[block],
+              List[block]](d),
+          path(p)))
+  case (c, St(z, q, F(d, l, e, MetaCall(t)) :: gs)) =>
+    map[block,
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : block) =>
+                                   tryBlock[(indexT[block],
+      List[block])](c, d, l, arg(l, e, t), z, q, gs, a)),
+                                  snd[indexT[block], List[block]](d))
+  case (c, St(v, va, Nil)) =>
+    map[config[(indexT[block], List[block]), opn],
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : config[(indexT[block], List[block]),
+       opn])
+                                    =>
+                                   Ready[config[(indexT[block], List[block]),
+         opn]](a)),
+                                  tick(c,
+St[(indexT[block], List[block]), opn](v, va, Nil)))
+  case (c, St(v, va, F(ve, vf, vg, Proceed()) :: vd)) =>
+    map[config[(indexT[block], List[block]), opn],
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : config[(indexT[block], List[block]),
+       opn])
+                                    =>
+                                   Ready[config[(indexT[block], List[block]),
+         opn]](a)),
+                                  tick(c,
+St[(indexT[block], List[block]),
+    opn](v, va,
+          F[(indexT[block], List[block]), opn](ve, vf, vg, Proceed()) :: vd)))
+  case (c, St(v, va, F(ve, vf, vg, Seq(vi, vj)) :: vd)) =>
+    map[config[(indexT[block], List[block]), opn],
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : config[(indexT[block], List[block]),
+       opn])
+                                    =>
+                                   Ready[config[(indexT[block], List[block]),
+         opn]](a)),
+                                  tick(c,
+St[(indexT[block], List[block]),
+    opn](v, va,
+          F[(indexT[block], List[block]), opn](ve, vf, vg, Seq(vi, vj)) :: vd)))
+  case (c, St(v, va, F(ve, vf, vg, TryElse(vi, vj)) :: vd)) =>
+    map[config[(indexT[block], List[block]), opn],
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : config[(indexT[block], List[block]),
+       opn])
+                                    =>
+                                   Ready[config[(indexT[block], List[block]),
+         opn]](a)),
+                                  tick(c,
+St[(indexT[block], List[block]),
+    opn](v, va,
+          F[(indexT[block], List[block]), opn](ve, vf, vg, TryElse(vi, vj)) ::
+            vd)))
+  case (c, St(v, va, F(ve, vf, vg, NewName(vi, vj)) :: vd)) =>
+    map[config[(indexT[block], List[block]), opn],
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : config[(indexT[block], List[block]),
+       opn])
+                                    =>
+                                   Ready[config[(indexT[block], List[block]),
+         opn]](a)),
+                                  tick(c,
+St[(indexT[block], List[block]),
+    opn](v, va,
+          F[(indexT[block], List[block]), opn](ve, vf, vg, NewName(vi, vj)) ::
+            vd)))
+  case (c, St(v, va, F(ve, vf, vg, NewVar(vi, vj)) :: vd)) =>
+    map[config[(indexT[block], List[block]), opn],
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : config[(indexT[block], List[block]),
+       opn])
+                                    =>
+                                   Ready[config[(indexT[block], List[block]),
+         opn]](a)),
+                                  tick(c,
+St[(indexT[block], List[block]),
+    opn](v, va,
+          F[(indexT[block], List[block]), opn](ve, vf, vg, NewVar(vi, vj)) ::
+            vd)))
+  case (c, St(v, va, F(ve, vf, vg, Augment(vi, vj, vk, vl, vm)) :: vd)) =>
+    map[config[(indexT[block], List[block]), opn],
+         proposal[config[(indexT[block], List[block]),
+                          opn]]](((a : config[(indexT[block], List[block]),
+       opn])
+                                    =>
+                                   Ready[config[(indexT[block], List[block]),
+         opn]](a)),
+                                  tick(c,
+St[(indexT[block], List[block]),
+    opn](v, va,
+          F[(indexT[block], List[block]),
+             opn](ve, vf, vg, Augment(vi, vj, vk, vl, vm)) ::
+            vd)))
+}
+
+def attemptsVM(c : nat => typea,
+                v : config[(indexT[block], List[block]),
+                            opn]) : List[outcome[config[(indexT[block],
+                  List[block]),
+                 opn]]]
+  =
+  map[proposal[config[(indexT[block], List[block]), opn]],
+       outcome[config[(indexT[block], List[block]),
+                       opn]]](((a : proposal[config[(indexT[block],
+              List[block]),
+             opn]])
+                                 =>
+                                decide[config[(indexT[block], List[block]),
+       opn]](c, a)),
+                               proposeVM(c, v))
+
+def runStack(c : nat => typea,
+              x1 : List[(nat, outcome[config[(indexT[block], List[block]),
+      opn]])],
+              acc : List[outcome[(List[typea],
+                                   (List[(List[typea], (typea, (expr, expr)))],
+                                     (nat => List[typea],
+                                       nat =>
+ dB)))]]) : List[outcome[(List[typea],
+                           (List[(List[typea], (typea, (expr, expr)))],
+                             (nat => List[typea], nat => dB)))]]
+  =
+  (c, x1, acc) match {
+  case (c, Nil, acc) =>
+    rev[outcome[(List[typea],
+                  (List[(List[typea], (typea, (expr, expr)))],
+                    (nat => List[typea], nat => dB)))]](acc)
+  case (c, (n, Rejected(r)) :: cs, acc) =>
+    runStack(c, cs,
+              Rejected[(List[typea],
+                         (List[(List[typea], (typea, (expr, expr)))],
+                           (nat => List[typea], nat => dB)))](r) ::
+                acc)
+  case (c, (n, Success(St(z, q, gs))) :: cs, acc) =>
+    (equal_nata(n, zero_nata) match {
+      case true => runStack(c, cs,
+                             Rejected[(List[typea],
+(List[(List[typea], (typea, (expr, expr)))],
+  (nat => List[typea], nat => dB)))](DepthExceeded()) ::
+                               acc)
+      case false => (nulla[frame[(indexT[block], List[block]), opn]](gs) match {
+                      case true => runStack(c, cs, terminal(c, z, q) :: acc)
+                      case false => runStack(c,
+      map[outcome[config[(indexT[block], List[block]), opn]],
+           (nat, outcome[config[(indexT[block], List[block]),
+                                 opn]])](((a : outcome[config[(indexT[block],
+                        List[block]),
+                       opn]])
+    =>
+   (minus_nata(n, one_nata), a)),
+  alternatives[config[(indexT[block], List[block]),
+                       opn]](attemptsVM(c,
+ St[(indexT[block], List[block]), opn](z, q, gs)))) ++
+        cs,
+      acc)
+                      })
+      })
+}
+
+def tryClause[A](c : nat => typea, d : A, l : List[typea], a : expr,
+                  za : List[typea],
+                  q : List[(List[typea], (typea, (expr, expr)))],
+                  gs : List[frame[A, goal]],
+                  x7 : closure) : proposal[config[A, goal]]
+  =
+  (c, d, l, a, za, q, gs, x7) match {
+  case (c, d, l, a, za, q, gs, Cl(p, x, h, b, z)) =>
+    {
+      val w = extend(za, l, x) : (List[typea])
+      val f = alloc(za, l, x, z) : (List[bindingD])
+      val r =
+        constrain(c, w, q, l, Atom(zero_nata), a,
+                   render(size_list[typea](l), f,
+                           h)) : (List[(List[typea], (typea, (expr, expr)))]);
+      CheckPool[config[A, goal]](w, r,
+                                  St[A, goal](w, r,
+       F[A, goal](d, l, f, b) :: gs))
+    }
+}
+
+def propose(c : nat => typea,
+             x1 : config[List[closure],
+                          goal]) : List[proposal[config[List[closure], goal]]]
+  =
+  (c, x1) match {
+  case (c, St(z, q, F(d, l, e, Eq(t, a, b)) :: gs)) =>
+    {
+      val r =
+        constrain(c, z, q, l, t, render(size_list[typea](l), e, a),
+                   render(size_list[typea](l), e,
+                           b)) : (List[(List[typea], (typea, (expr, expr)))]);
+      List(CheckPool[config[List[closure],
+                             goal]](z, r, St[List[closure], goal](z, r, gs)))
+    }
+  case (c, St(z, q, F(d, l, e, Call(p, t)) :: gs)) =>
+    map_filter[closure,
+                proposal[config[List[closure],
+                                 goal]]](((x : closure) =>
+   (equal_nata(predOf(x), p) match {
+     case true => Some[proposal[config[List[closure],
+goal]]](tryClause[List[closure]](c, d, l, render(size_list[typea](l), e, t), z,
+                                  q, gs, x))
+     case false => None })),
+  d)
+  case (c, St(z, q, F(d, l, e, Dyn(t)) :: gs)) =>
+    map[closure,
+         proposal[config[List[closure],
+                          goal]]](((a : closure) =>
+                                    tryClause[List[closure]](c, d, l,
+                      render(size_list[typea](l), e, t), z, q, gs, a)),
+                                   d)
+  case (c, St(v, va, Nil)) =>
+    map[config[List[closure], goal],
+         proposal[config[List[closure],
+                          goal]]](((a : config[List[closure], goal]) =>
+                                    Ready[config[List[closure], goal]](a)),
+                                   step(c, St[List[closure], goal](v, va, Nil)))
+  case (c, St(v, va, F(ve, vf, vg, Done()) :: vd)) =>
+    map[config[List[closure], goal],
+         proposal[config[List[closure],
+                          goal]]](((a : config[List[closure], goal]) =>
+                                    Ready[config[List[closure], goal]](a)),
+                                   step(c,
+ St[List[closure],
+     goal](v, va, F[List[closure], goal](ve, vf, vg, Done()) :: vd)))
+  case (c, St(v, va, F(ve, vf, vg, Both(vi, vj)) :: vd)) =>
+    map[config[List[closure], goal],
+         proposal[config[List[closure],
+                          goal]]](((a : config[List[closure], goal]) =>
+                                    Ready[config[List[closure], goal]](a)),
+                                   step(c,
+ St[List[closure],
+     goal](v, va, F[List[closure], goal](ve, vf, vg, Both(vi, vj)) :: vd)))
+  case (c, St(v, va, F(ve, vf, vg, Either(vi, vj)) :: vd)) =>
+    map[config[List[closure], goal],
+         proposal[config[List[closure],
+                          goal]]](((a : config[List[closure], goal]) =>
+                                    Ready[config[List[closure], goal]](a)),
+                                   step(c,
+ St[List[closure],
+     goal](v, va, F[List[closure], goal](ve, vf, vg, Either(vi, vj)) :: vd)))
+  case (c, St(v, va, F(ve, vf, vg, AllG(vi, vj)) :: vd)) =>
+    map[config[List[closure], goal],
+         proposal[config[List[closure],
+                          goal]]](((a : config[List[closure], goal]) =>
+                                    Ready[config[List[closure], goal]](a)),
+                                   step(c,
+ St[List[closure],
+     goal](v, va, F[List[closure], goal](ve, vf, vg, AllG(vi, vj)) :: vd)))
+  case (c, St(v, va, F(ve, vf, vg, ExG(vi, vj)) :: vd)) =>
+    map[config[List[closure], goal],
+         proposal[config[List[closure],
+                          goal]]](((a : config[List[closure], goal]) =>
+                                    Ready[config[List[closure], goal]](a)),
+                                   step(c,
+ St[List[closure],
+     goal](v, va, F[List[closure], goal](ve, vf, vg, ExG(vi, vj)) :: vd)))
+  case (c, St(v, va, F(ve, vf, vg, Local(vi, vj, vk, vl, vm)) :: vd)) =>
+    map[config[List[closure], goal],
+         proposal[config[List[closure],
+                          goal]]](((a : config[List[closure], goal]) =>
+                                    Ready[config[List[closure], goal]](a)),
+                                   step(c,
+ St[List[closure],
+     goal](v, va,
+            F[List[closure], goal](ve, vf, vg, Local(vi, vj, vk, vl, vm)) ::
+              vd)))
+}
+
 def initial(p : List[clause], x : List[typea],
              a : goal) : config[List[closure], goal]
   =
@@ -2158,6 +2599,25 @@ def initial(p : List[clause], x : List[typea],
                                 closure](((aa : clause) => closeRule(aa)), p),
                             Nil, alloc(Nil, Nil, x, Nil), a)))
 
+def reportWam(n : nat, c : nat => typea, p : List[clause], x : List[typea],
+               g : goal) : List[outcome[(List[typea],
+  (List[(List[typea], (typea, (expr, expr)))],
+    (nat => List[typea], nat => dB)))]]
+  =
+  (typecheck(c, p, x, g) match {
+    case true => runStack(c, List((n, Success[config[(indexT[block],
+               List[block]),
+              opn]](boot[(indexT[block],
+                           List[block])](link(map[clause,
+           closure](((a : clause) => closeRule(a)), p)),
+  x, g)))),
+                           Nil)
+    case false => List(Rejected[(List[typea],
+                                  (List[(List[typea], (typea, (expr, expr)))],
+                                    (nat => List[typea],
+                                      nat => dB)))](IllTyped()))
+    })
+
 def executeNaive(n : nat, c : nat => typea, p : List[clause], x : List[typea],
                   g : goal) : List[(List[typea],
                                      (List[(List[typea],
@@ -2166,5 +2626,34 @@ def executeNaive(n : nat, c : nat => typea, p : List[clause], x : List[typea],
   =
   (typecheck(c, p, x, g) match { case true => naive(n, c, initial(p, x, g))
     case false => Nil })
+
+def attempts(c : nat => typea,
+              s : config[List[closure],
+                          goal]) : List[outcome[config[List[closure], goal]]]
+  =
+  map[proposal[config[List[closure], goal]],
+       outcome[config[List[closure],
+                       goal]]](((a : proposal[config[List[closure], goal]]) =>
+                                 decide[config[List[closure], goal]](c, a)),
+                                propose(c, s))
+
+def reportNaive(n : nat, c : nat => typea, p : List[clause], x : List[typea],
+                 g : goal) : List[outcome[(List[typea],
+    (List[(List[typea], (typea, (expr, expr)))],
+      (nat => List[typea], nat => dB)))]]
+  =
+  (typecheck(c, p, x, g) match {
+    case true => scana[List[closure],
+                        goal](((a : nat => typea) =>
+                                (b : config[List[closure], goal]) =>
+                                attempts(a, b)),
+                               c, n,
+                               Success[config[List[closure],
+       goal]](initial(p, x, g)))
+    case false => List(Rejected[(List[typea],
+                                  (List[(List[typea], (typea, (expr, expr)))],
+                                    (nat => List[typea],
+                                      nat => dB)))](IllTyped()))
+    })
 
 } /* object LP */

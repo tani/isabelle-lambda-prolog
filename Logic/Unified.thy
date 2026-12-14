@@ -1,4 +1,4 @@
-theory Unified imports Machine Preservation begin
+theory Unified imports Reporting Preservation begin
 theorem wam_sound:
  "(Z,Q,K,m)\<in>set(executeWam n C P X g) \<Longrightarrow> proves C P X g Z Q \<and> principalFor C Z Q K m"
  unfolding identical by (rule interpreter_sound)
@@ -111,11 +111,13 @@ ML \<open>
     consistent forced_iff frozen_code propagation_exact propagated_type render_type
     step_preservation reachable_safe reachable_backend_safe vm_safe step_sound step_complete
     interpreter_sound interpreter_complete emits lockstep drive_code stack_correct identical
-    wam_sound wam_complete end_to_end_iff end_to_end_factor visible_typed visible_factor}
+    wam_sound wam_complete end_to_end_iff end_to_end_factor visible_typed visible_factor
+    pattern_error_sound pattern_error_exact diagnostic_lockstep scan_conservative identical_reports answers_preserved
+    reported_sound reported_exact}
   val _ = if null (Thm_Deps.all_oracles checked)
     then writeln ("Verified " ^ string_of_int (length checked) ^ " results without oracle dependencies")
     else error "Unexpected oracle dependency"
 \<close>
-export_code visible executeNaive executeWam typecheck backend normalize meta integer_of_nat nat_of_integer
+export_code reportNaive reportWam diagnose visible executeNaive executeWam typecheck backend normalize meta integer_of_nat nat_of_integer
  in Scala module_name LP file_prefix "LP"
 end
