@@ -1,0 +1,61 @@
+# LambdaProlog Unified
+
+Isabelle2026 で検証した単純型付き λProlog コア。Java 17 以上を用意し、このディレクトリで実行する。配布 JAR の動作確認には OpenJDK 21 を使った。
+
+```sh
+./lp both examples/family.lp 'ancestor alice X.'
+./lp naive examples/hoas.lp 'of (lam (x\ x)) T.'
+./lp wam examples/typed.lp 'apply child bob X.'
+./lp both examples/family.lp 'P = parent, P bob X.'
+./lp --mgu 'pi x\ F x = f x x.'
+./lp --test
+```
+
+最初の問い合わせは順に `X = bob`、`X = clara`、`X = dana` を返す。`both` は両方のエンジンを走らせ、分枝ごとの型宣言、方程式、割り当て済みの全変数の残余引数型と代入像を順序も含め比較する。数学上の関数の外延的等しさを含むリスト全体の一致は HOL の定理 `identical` で保証する。
+
+## 入力
+
+* `lp naive|wam|both FILE QUERY [DEPTH]`。既定の探索深さは 128。空の継続を読む最後の 1 ステップを数える。`--batch` を QUERY の位置に渡すと標準入力を 1 行 1 問い合わせとして処理する。プログラムだけを標準入力から受け取るには FILE に `-` を渡す。
+* 適用は左結合。ラムダは `x\ t`。論理変数は大文字または下線から始まり、単独の `_` は毎回新しい。事実、規則 `:-`、`true`、等号、連言 `,`、選言 `;`、`pi`、`sigma`、局所節 `(pi u\ p u :- q u) => g`、述語変数による原子呼出しを扱う。節頭は定数を先頭に置く。ラムダ束縛変数には de Bruijn 添字を用いる。
+* 任意に `type p person -> o.` などの単相宣言を置ける。矢印は右結合で `o` が命題型。未指定の型は Scala がプログラムと問い合わせごとに一緒に推論し、未決定な型変数を `i` にする。自己適用等の循環型を拒否する。型の注釈を付けた AST は HOL から生成した `typecheck` で再検査する。バッチの異なる行をまたいで型変数を共有しない。
+* `--mgu` は等式の連言と量化子を一つの同時単一化問題として同じ `backend` に渡す。型不一致、パターン外、解なし、主解を区別する。インタプリタは等式と節適用のたびに制約を追加して検査する。出力の `_Gk` は残余変数で、同じ番号は同じ未知量を指す。表示は βη 短正規形。
+
+## 証明の対象
+
+`C` は定数の型環境、`P` は節列、`X` は問い合わせ変数の型列、`g` はゴール。状態 `St Z Q gs` は割り当て済みの論理変数の型列、蓄積した型付き方程式、継続を持つ。実行時の大域コードは定数が偶数、論理変数が `meta i = 2*i+1`。局所固有変数とラムダ束縛変数はその内側の文脈を占める。変数導入時に可視な固有変数だけを明示的に引数にする raising により、外の論理変数へ内側の固有変数が漏れるのを防ぐ。
+
+`Logic/Operational.thy` の `move` は深さ制限を持たない左端選択の関係。`proves C P X g Z Q` は静的型付け、初期状態から空の継続までの有限遷移列、最終制約の `viable` を要求する。`viable` は型付け、型付き Miller パターンとしての表示可能性、定数の型を保つ環境での βη 解の存在から成る。実装の戻り値や探索の命令列を参照しない。解の定義 `rawSol` は同時代入の型と各等式の βη 同値で与える。
+
+先行制約の全解に共通な、論理変数を含まない正規形を新しい方程式に伝播する。このため `P = parent, P bob X` の後半や、HOAS の `cbn` 例のように関数の値が既に確定した適用も処理できる。`forced_iff` が MGU からの計算を正当化し、`propagation_exact` が新しい等式と先行制約を合わせた解集合の保存を示す。
+
+| 理論 | 主な定理と役割 |
+|---|---|
+| Core, Typing | 単純型付き λ 計算、βη 正規化、型付きパターン単一化と最汎性。`runTyped_principal`, `runTyped_complete` |
+| Backend/Static | `infer_iff`, `goal_iff`, `typecheck_iff` で型検査と独立な帰納的型付けの同値を証明 |
+| Backend/Guard, Store | `pattern_guard`, `backend_ok`, `backend_complete`, `consistent`。共通の実行関数は `backend` |
+| Backend/Scope, Logic/Preservation | `render_type`, `step_preservation`, `reachable_safe`。束縛環境、局所節、継続、制約の型を保存 |
+| Logic/Operational, Search | `step_sound`, `step_complete`, `interpreter_sound`, `interpreter_complete` |
+| Logic/Index, Bytecode, Machine | `emits`, `lockstep`, `stack_correct`, `identical`。項のスタック命令、述語トライ、選択点スタックと深さごとの解リストの一致 |
+| Logic/Unified | `wam_sound`, `wam_complete`, `end_to_end_iff`, `end_to_end_factor`, `visible_typed`, `visible_factor`, `vm_safe` と Scala 出力 |
+
+`executeNaive` と `executeWam` が返す要素は `(Z,Q,K,m)`。分枝の残余変数の引数型を K、主代入を m とする。どの出力にも対応する成功導出があり、m はその分枝の全方程式に対する型付き MGU である。逆に各成功導出にはある k があり、すべての n ≥ k で両エンジンが対応する主解を返す。任意の意味論的解 s は、ある型付き代入 d を使って全 i で `s i ≃ parS 0 d (m i)` と因数分解できる。同じ主張を問い合わせ変数の正規化された表示用リスト `visible X m` についても証明した。複数の節から得た分枝をまとめて単一の MGU が存在すると主張するものではない。
+
+## 適用範囲と実装上の制限
+
+* 完全性は上記の操作意味論に対する有限成功の列挙について成り立つ。再帰プログラム一般の停止は仮定しない。単一化に燃料は使わない。探索深さを固定したときの空リストは反証にならない。
+* 入力が型付きでも、値の伝播後に Miller パターンから外れる制約の分枝は進まない。例えば `F a = b` には一般の高階単一化なら解があるが、ここではパターン外になる。部分的に未解決の関数への適用や、後続のゴールで初めて解消される非パターン制約を遅延する機構は含めていない。通常の探索ではパターン外の分枝を除外し、全体の解が空なら探索深さと断片の範囲内で解がないと表示する。
+* この版では旧エンジンと旧単一化経路を同梱していない。WAM は不変データを使う関数型の命令機械で、定数述語は述語別のトライ、動的な原子呼出しは節列全体から候補を取る。旧版の第一引数索引は使わない。分枝の制約全体を再処理するため、速度やメモリ消費の優位は主張しない。両エンジンともメモリと JVM のスタックには現実の上限がある。
+* 検証境界は型注釈付き AST と型環境から正規形の解リストまで。手書きの字句解析、構文解析、注釈を補う単相型推論、文字列表示、Scala コンパイラと JVM は HOL の証明対象外。対象言語はここで定めた λProlog コアで、Elpi 全機能との同値性を対象にしていない。
+
+## 再検証
+
+```sh
+./verification/check.sh
+isabelle build -c -e -D . -o threads=5 -v
+isabelle build_log -v LP_Search | grep 'Verified .*oracle'
+ISABELLE="$(command -v isabelle)" ./rebuild.sh --scala-only
+```
+
+`./rebuild.sh` 単体で通常の増分ビルド、コード生成、コンパイル、テストまで行う。Isabelle2026 同梱の Scala と JDK を用いる。配布物の `Logic/generated/code/LP.scala` は `export_code` の出力そのもの。`lib/lp.jar` はこれと `src/Main.scala`、`src/Tests.scala` をコンパイルしたもの。コンパイラは生成コードの部分関数 `nth` と、大文字小文字だけが違うクラス名について警告を出す。クラスをファイルシステムに個別に展開せず JAR に出力している。
+
+`verification` にクリーンビルド、監査、Scala コンパイル、実行のログと SHA-256 一覧を収録した。監査は `Logic/Unified.thy` の ML ブロックで主要定理群の推移的依存関係を `Thm_Deps.all_oracles` で調べる。証明の省略や追加公理を導入していない。
