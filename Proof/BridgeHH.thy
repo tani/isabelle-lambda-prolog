@@ -1,4 +1,6 @@
-theory BridgeHH imports Uniformization "HOL-Library.Countable" begin
+theory BridgeHH imports Uniformization HOHH "HOL-Library.Countable" begin
+
+section \<open>Ground encoding of core judgments\<close>
 
 instance LambdaType.type :: countable by countable_datatype
 instance expr :: countable by countable_datatype
@@ -39,6 +41,8 @@ fun premisesJ where
 | "premisesJ (x#xs)=conjF (codeJ x) (premisesJ xs)"
 definition rulesJ where
  "rulesJ R = {f. EX xs j. edge R xs j & f=impF (premisesJ xs) (codeJ j)}"
+
+section \<open>Reflection into the core judgment\<close>
 
 definition modelJ where
  "modelJ R P = (ALL f:P. f:rulesJ R | (EX j. f=codeJ j & holdsJ R j))"
@@ -94,11 +98,6 @@ context signatureHH begin
 lemma typed_code:
  "sortOf 0=propT ==> hasTy C propT (codeJ j)"
  using names[of 0 "to_nat j"] by (simp add:codeJ_def)
-lemma typed_application:
- "hasTy C (Arr A B) f ==> hasTy C A x ==> hasTy C B (f \<bullet> x)"
- unfolding hasTy_def by (auto simp:qa.abs_eq intro:typing.App)
-lemma typed_sym: "C i=T ==> hasTy C T (symb i)"
- unfolding hasTy_def symb.abs_eq by (blast intro:typing.Var)
 lemma typed_rules:
  assumes s:"sortOf 0=propT" and c:"C 3=Arr propT (Arr propT propT)" and h:"f:rulesJ R"
  shows "hasTy C propT f"
@@ -117,6 +116,8 @@ proof (induction rule:seq.induct)
 next
  case il then show ?case by (meson model_step)
 qed (auto intro:true_right true_conj dest:model_no)
+
+section \<open>Finite support and uniform proofs\<close>
 
 definition supportsJ where
  "supportsJ R j = (EX P. finite P & P <= rulesJ R & U P (codeJ j))"
@@ -241,6 +242,8 @@ theorem U_uniform:
  (EX F. finite F & F <= rulesJ (plain s) & U F (codeJ (rootJ P X g V []))))"
  unfolding uniform_def supportsJ_def[symmetric] by (simp add:support_iff)
 
+section \<open>From guarded sequents to execution\<close>
+
 text \<open>The guarded translation adds local pattern and scope checks
 at equality and resolution nodes. It is independent of search depth.\<close>
 definition sourceJ where
@@ -286,6 +289,8 @@ next
  assume "EX n K m. (V,S,K,m):set (executeWam n A P X g)"
  then show "EX H s. sourceJ A P X g V H s S" using machine_to_LJ(1) by blast
 qed
+
+section \<open>Limit of the native reading\<close>
 
 text \<open>A native connective-for-connective reading is not complete.
 The object-logic witness for existential P. P may be a formula, whereas

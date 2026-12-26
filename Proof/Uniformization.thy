@@ -1,9 +1,11 @@
-theory Uniformization imports HOHH begin
+theory Uniformization imports "LP_Kernel.Static" begin
 
 text \<open>Single-conclusion cut-free intuitionistic sequents, following
 Miller, Nadathur, Pfenning and Scedrov (1991), sections 2 and 6.
 Terms of every simple type, including formulas, live in the same
 conversion quotient. Quantifier instantiation is genuine application.\<close>
+
+section \<open>Formulas modulo conversion\<close>
 
 quotient_type qt = dB / "(\<simeq>)"
  by (auto simp:equivp_def reflp_def symp_def transp_def intro:cv_sym cv_trans)
@@ -92,11 +94,19 @@ lemma not_atom[simp]:
  "~atomicF (disjF a b)" "~atomicF (impF a b)" "~atomicF (allF i b)" "~atomicF (exF i b)"
  unfolding atomicF_def by blast+
 
+section \<open>Signatures and sequent rules\<close>
+
 locale signatureHH =
  fixes C :: env and sortOf :: "nat => ty"
  assumes botT:"C 0=propT" and arrT:"C 1=Arr propT (Arr propT propT)" and topT:"C 2=propT"
  and names:"!!i n. hasTy C (sortOf i) (eig i n)"
 begin
+lemma typed_application:
+ "hasTy C (Arr A B) f ==> hasTy C A x ==> hasTy C B (f \<bullet> x)"
+ unfolding hasTy_def by (auto simp:qa.abs_eq intro:typing.App)
+lemma typed_sym: "C i=T ==> hasTy C T (symb i)"
+ unfolding hasTy_def symb.abs_eq by (blast intro:typing.Var)
+
 abbreviation termAt where "termAt i x == hasTy C (sortOf i) x"
 lemma positive_type: "termAt i x ==> termAt i (pos x)" by (rule pos_type[OF botT arrT topT])
 definition useTerm where "useTerm u i x = (termAt i x & (u --> pos x=x))"
@@ -181,6 +191,8 @@ next
 next
  case exL then show ?case by simp
 qed
+section \<open>Admissible left rules\<close>
+
 definition replaces where
  "replaces P Q = (ALL R a. atomicF a --> U (P Un R) a --> U (Q Un R) a)"
 lemma extend_rep:
@@ -211,6 +223,8 @@ lemma uil: "impF a b : P ==> U P a ==> U (insert b P) g ==> U P g"
  by (erule_tac P="insert b P" in permute, unfold replaces_def, simp only:Un_insert_left, blast intro:seq.il weakenU)
 lemma ual: "allF i b : P ==> useTerm True i t ==> U (insert (b \<bullet> t) P) g ==> U P g"
  by (erule_tac P="insert (b \<bullet> t) P" in permute, unfold replaces_def, simp only:Un_insert_left, blast intro:seq.al)
+section \<open>Uniformization by simultaneous transformation\<close>
+
 text \<open>Relational presentation of G4 and D4 under paired substitutions.
 An arbitrary instance of a flexible goal is paired with its positive
 image. Clause heads remain atomic. Quantifier bodies are tested under
@@ -317,6 +331,8 @@ definition hohh4 where
 theorem uniformization:
  "hohh4 P g ==> LJ P g = U P g"
  unfolding hohh4_def by (intro iffI, rule transform[where P=P and g=g], assumption, unfold paired_def, blast, blast, erule forget)
+
+section \<open>Syntactic characterization by templates\<close>
 
 text \<open>Independent G4/D4 grammar. Templates take a stack of quantified
 arguments. Binding is specified by the beta equation; a positive atomic

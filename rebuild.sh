@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 isa=${ISABELLE:-isabelle}
 if [ "${1:-}" != --scala-only ]; then
-  "$isa" build -e -d . LP_Search
+  "$isa" build -e -d . LP_Search LP_HOHH
 fi
 sc=$("$isa" getenv -b SCALA_HOME)
 export JAVA_HOME=$("$isa" getenv -b ISABELLE_JDK_HOME)

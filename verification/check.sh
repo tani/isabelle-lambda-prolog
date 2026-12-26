@@ -1,8 +1,28 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-if grep -nwE 'sorry|oops|axiomatization|admit|quick_and_dirty|skip_proof|cheat' Core/*.thy Typing/*.thy Backend/*.thy Logic/*.thy; then exit 1; fi
-if grep -nwE 'fallback|unifyM|unifyC' Logic/generated/code/LP.scala src/*.scala; then exit 1; fi
+case "${1:-}" in
+  ""|--full) ;;
+  *) echo "Usage: $0 [--full]" >&2; exit 2 ;;
+esac
+
+# grep returns 1 for a clean scan. A missing or unreadable file is an error.
+reject_matches() {
+  if grep -nwE "$@"; then
+    exit 1
+  else
+    status=$?
+    [ "$status" -eq 1 ] || exit "$status"
+  fi
+}
+reject_matches 'sorry|oops|axiomatization|admit|quick_and_dirty|skip_proof|cheat' \
+  Core/*.thy Typing/*.thy Backend/*.thy Logic/*.thy Proof/*.thy
+reject_matches 'fallback|unifyM|unifyC' Logic/generated/code/LP.scala src/*.scala
+
+if [ "${1:-}" = --full ]; then
+  "${ISABELLE:-isabelle}" build -D .
+fi
+
 ./lp --test
 ./lp both examples/family.lp 'ancestor alice X.'
 ./lp both examples/hoas.lp 'of (lam (x\ x)) T.'

@@ -1,5 +1,7 @@
 theory HOHH imports "LP_Search.Unified" begin
 
+section \<open>Uniform proofs and valuations\<close>
+
 text \<open>Uniform proofs for the monomorphic clause and goal syntax of this
 development. Z names the witnesses already chosen. A fixed simultaneous
 valuation supplies existential witnesses and clause instances, raised
@@ -39,6 +41,8 @@ lemma raw_sat:
  "rawSol meta (doms Z) (results Z) H (map eraseEq Q) s =
  (substitution meta (doms Z) (results Z) H s & satisfies s Q)"
  by (induction Q) (auto simp:rawSol_def matchesHH_def satisfies_def split:prod.splits)
+
+section \<open>Stability under signature extension\<close>
 
 text \<open>Changing types of future witnesses cannot affect earlier equations.
 The argument uses syntax-directed typing under two signatures.\<close>
@@ -108,6 +112,8 @@ proof -
  show ?thesis by (simp add:raw_sat h b same)
 qed
 
+section \<open>Admissible proofs\<close>
+
 text \<open>The annotation checks pattern membership after the semantic
 propagation of forced values. It does not invoke search or require the
 existence of a successful execution.\<close>
@@ -147,6 +153,8 @@ proof -
  have t:"list_all (correctEq (world C Z)) U" using ok unfolding poolOk_def by (metis append_Nil2)
  show ?thesis using t sol sat f u unfolding viable_def solvable_def by blast
 qed
+section \<open>From proofs to runs\<close>
+
 lemma prependHH:
  "move C x y ==> (move C)\<^sup>*\<^sup>* y z ==> (move C)\<^sup>*\<^sup>* x z"
  by (rule converse_rtranclp_into_rtranclp)
@@ -179,6 +187,8 @@ fun forestHH :: "checkHH => types => pool => (closure list,goal) frame list => t
  (EX W U. hh R d L e g Z Q W U & forestHH R W U gs V S)"
 fun goodHH where
  "goodHH C V s S (St Z Q gs) = ((EX Y. V=Z@Y) & satisfies s Q & forestHH (guarded C V s) Z Q gs V S)"
+
+section \<open>Reconstructing proofs from runs\<close>
 
 lemma raw_pool:
  "poolOk C Z Q ==> scoped C Z L e E ==> scoped C Z L f B ==>
@@ -228,6 +238,8 @@ lemma reconstruct:
  shows "goodHH C V s S x"
  using run i
  by (induction rule:converse_rtranclp_induct) (auto simp:sat intro:reconstruct_step[OF w] step_preservation)
+
+section \<open>Correspondence and computed answers\<close>
 
 theorem logical_sound:
  assumes p:"proves C P X g V S" and sol:"solves C V S H s"

@@ -16,4 +16,7 @@ session LP_Search in Logic = LP_Kernel +
 session LP_HOHH in Proof = LP_Search +
  options [document=false,quick_and_dirty=false]
  sessions "HOL-Library"
- theories HOHH Uniformization BridgeHH DirectHH
+ theories
+  Uniformization PropHH
+  HOHH
+  DirectHH BridgeHH
