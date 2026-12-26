@@ -13,7 +13,7 @@ Isabelle2026 で検証した単純型付き λProlog コア。Java 17 以上を�
 
 最初の問い合わせは順に `X = bob`、`X = clara`、`X = dana` を返す。`both` は両方のエンジンを走らせ、分枝ごとの型宣言、方程式、割り当て済みの全変数の残余引数型と代入像を順序も含め比較する。数学上の関数の外延的等しさを含むリスト全体の一致は HOL の定理 `identical` で保証する。
 
-証明を読む場合は [HOHH の証明ガイド](Proof/README.md) を参照。論理と抽象機械の対応を、命題的断片の直接翻訳と基礎 Horn 節による符号化に分けて説明する。
+証明を読む場合は [HOHH の証明ガイド](Proof/README.md) を参照。論理と抽象機械の対応を、命題的断片・量化断片の直接翻訳と基礎 Horn 節による符号化に分けて説明する。
 
 ## 入力
 
@@ -68,7 +68,7 @@ Isabelle2026 で検証した単純型付き λProlog コア。Java 17 以上を�
 | Logic/Diagnostics | `pattern_error_sound`, `pattern_error_exact`。診断対象の方程式の健全性と制約ストアに対する検出の完全性 |
 | Logic/Reporting | `reported_sound`, `reported_exact`, `identical_reports`, `answers_preserved`。探索中に検査した制約との対応、診断列の一致、解リストの保存 |
 | Logic/Unified | `wam_sound`, `wam_complete`, `end_to_end_iff`, `end_to_end_factor`, `visible_typed`, `visible_factor`, `vm_safe` と Scala 出力 |
-| [Proof](Proof/README.md) | 高階直観主義論理の uniformization、コアの一様証明、命題的断片での LJ と抽象機械の成功の同値 |
+| [Proof](Proof/README.md) | 高階直観主義論理の uniformization、コアの一様証明、命題的断片・一階量化断片・高階パターン断片での LJ と抽象機械の成功の同値 |
 
 CLI は `reportNaive` と `reportWam` を使う。両関数は同じ深さで同じ順序の成功と診断を返す。ここから `successes` で成功だけを取り出すと、元の `executeNaive` と `executeWam` の解リストにそれぞれ一致する。
 

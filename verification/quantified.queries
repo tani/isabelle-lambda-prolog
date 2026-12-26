@@ -1,0 +1,4 @@
+pi x\ sigma y\ q (c x) => (p (c x) :- q y) => (p y, q y).
+pi x\ sigma y\ q (d x) => (p (c x) :- q y) => (p y, q y).
+sigma f\ pi x\ q (c x) => (p (c x) :- q (f x)) => (p (f x), q (f x)).
+sigma f\ pi x\ q (d x) => (p (c x) :- q (f x)) => (p (f x), q (f x)).

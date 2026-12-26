@@ -12,6 +12,11 @@ flowchart TD
   HOHH --> DirectHH
   Uniformization --> BridgeHH
   HOHH --> BridgeHH
+  Uniformization --> QuantifiedHH
+  QuantifiedHH --> PatternHH
+  HOHH --> PatternHH
+  PatternHH --> QuantifiedMachine
+  QuantifiedMachine --> QuantifiedExamples
 ```
 
 | 確認したいこと | 理論 | 主定理 |
@@ -20,6 +25,8 @@ flowchart TD
 | 証人と制約があるコアでの解の計算 | [HOHH](HOHH.thy) | `correspondence`, `computed_answer` |
 | 命題的断片の文法と導出 | [PropHH](PropHH.thy) | `direct_hohh4`, `direct_LJ`, `direct_derives` |
 | 元の結合子を保ったコアへの翻訳 | [DirectHH](DirectHH.thy) | `direct_uniform`, `direct_machine_iff` |
+| 一階量化と単項 Miller パターン | [QuantifiedHH](QuantifiedHH.thy), [PatternHH](PatternHH.thy) | `lj_paths`, `u_paths`, `advanceQ` |
+| 量化断片の直接対応と共有変数の例 | [QuantifiedMachine](QuantifiedMachine.thy), [QuantifiedExamples](QuantifiedExamples.thy) | `quantified_uniform`, `quantified_machine_iff`, `shared_execution` |
 | コアの判断を原子として符号化する方法とその限界 | [BridgeHH](BridgeHH.thy) | `LJ_machine_iff`, `native_separation` |
 
 以下のコマンドはリポジトリのルートで実行する。
@@ -105,6 +112,48 @@ p は固定された零項述語。事実は ⊤ ⊃ p と書く。再帰、同�
   再帰プログラムの失敗判定の停止性は含まない。
 * `scoped_example` は呼出し元で r を仮定し、呼出し先で r ⊃ q を仮定して
   q を証明する例について、機械が成功する深さの存在を示す。
+
+## 量化を含む直接対応
+
+[QuantifiedHH.thy](QuantifiedHH.thy) の `matrixQ` を使い、次の二つの閉じたゴールを扱う。
+個体型を ι、述語 p の型を ι → o とする。u と v は任意の単項構成子列で、
+空列は恒等関数、列 [f,g] は引数 z に対して f(g(z)) を表す。
+
+```
+FirstQ   ∀x:ι. ∃y:ι. G(x,y)
+HigherQ  ∃F:ι→ι. ∀x:ι. G(x,F x)
+
+G ::= ⊤ | p(u(y)) | G ∧ G | G ∨ G | D ⊃ G
+D ::= G ⊃ p(v(x))
+```
+
+節の本体にも同じ文法を使う。局所プログラムは再帰と同一述語の複数の節を許す。
+事実は本体を ⊤ にした節である。プログラムはゴール内で導入し、初期文脈は空とする。
+一階版の y は x のスコープで確保するため raising によって F x になる。
+高階版の F は x の外で確保し、構文上で x に適用する。いずれも全出現で同一の変数を共有する。
+
+### 証明の経路
+
+1. `lj_paths` と `u_paths` はそれぞれ LJ と U の証明可能性を
+   `∃w. holdsQ {} g w` と同値にする。`holdsQ` は構成子列 w を固定した帰納的導出である。
+   呼出し p(u(y)) に対して頭部 p(v(x)) を選ぶとき、v = u @ w が必要になる。
+   `cancelQ` は任意の βη 同値類から共通の w を取り出す。逆方向は λx.w(x) を用いる。
+2. [PatternHH.thy](PatternHH.thy) では同じ構文木を `AllG`、`ExG`、`Local`、
+   `Call` などへ翻訳する。`advanceQ` は照合ごとに型付け、充足性、Miller 条件を保存する。
+   値の伝播が起きる場合は、伝播後の左辺が剛体の右辺と βη 同値であることを使う。
+3. [QuantifiedMachine.thy](QuantifiedMachine.thy) の `quantified_uniform` は U と
+   通常の uniform 証明の存在を同値にする。`quantified_sound` は executeWam の各解に適用できる。
+   `quantified_complete` は十分大きい全深さで両エンジンに共通の解を保証する。
+   `quantified_machine_iff` は LJ 証明可能性とある深さでの機械の成功の同値。
+4. [QuantifiedExamples.thy](QuantifiedExamples.thy) で具体的な署名を与える。
+   `quantified_hohh4` は型付き HOHH への所属を示す。`shared_execution` は
+   q(v(x)) を事実として、q(y) ⊃ p(u(x)) を局所節として追加し、
+   p(y) ∧ q(y) を問う。両方の量化順序で、成功の必要十分条件は u = v になる。
+   [CLI 回帰テスト](../verification/quantified.queries) では各量化順序で一致と不一致を一例ずつ試す。
+
+この範囲では利用者が導出ごとのパターン条件を仮定する必要はない。
+任意の量化子交替、多引数の構成子・高階変数、複数の独立した存在変数、
+節ごとの全称量化、動的述語呼出しはこの定理の対象外である。
 
 ## 基礎 Horn 節による判断の符号化
 

@@ -20,3 +20,4 @@ session LP_HOHH in Proof = LP_Search +
   Uniformization PropHH
   HOHH
   DirectHH BridgeHH
+  QuantifiedHH PatternHH QuantifiedMachine QuantifiedExamples
