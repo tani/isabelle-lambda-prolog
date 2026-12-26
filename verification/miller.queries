@@ -1,0 +1,3 @@
+sigma f\ pi x\ sigma g\ pi y\ pi z\ q (c x y) => r (d z y) => pair (f x y) (g y z).
+sigma f\ pi x\ sigma g\ pi y\ pi z\ q (c x z) => r (d z y) => pair (f x y) (g y z).
+sigma f\ pi x\ sigma g\ pi y\ pi z\ q (c x y) => r (d x z) => pair (f x y) (g y z).

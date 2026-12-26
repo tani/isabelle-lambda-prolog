@@ -70,3 +70,10 @@ test ! -s "$tmp/err"
 grep -v '^?- ' "$tmp/out" > "$tmp/answers"
 printf '%s\n' yes 'no answer' yes 'no answer' > "$tmp/expected"
 diff -u "$tmp/expected" "$tmp/answers"
+
+# Operational regression only. In the second query f cannot depend on z.
+check_status 0 both verification/miller.lp --batch < verification/miller.queries
+test ! -s "$tmp/err"
+grep -v '^?- ' "$tmp/out" > "$tmp/answers"
+printf '%s\n' yes 'no answer' yes > "$tmp/expected"
+diff -u "$tmp/expected" "$tmp/answers"

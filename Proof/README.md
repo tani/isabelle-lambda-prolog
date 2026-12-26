@@ -6,6 +6,10 @@
 ```mermaid
 flowchart TD
   Static[Backend/Static] --> Uniformization
+  Uniformization --> FocusHH
+  HOHH --> MillerHH
+  FocusHH --> StructuralHH
+  MillerHH --> StructuralHH
   Uniformization --> PropHH
   Unified[Logic/Unified] --> HOHH
   PropHH --> DirectHH
@@ -27,6 +31,7 @@ flowchart TD
 | 元の結合子を保ったコアへの翻訳 | [DirectHH](DirectHH.thy) | `direct_uniform`, `direct_machine_iff` |
 | 一階量化と単項 Miller パターン | [QuantifiedHH](QuantifiedHH.thy), [PatternHH](PatternHH.thy) | `lj_paths`, `u_paths`, `advanceQ` |
 | 量化断片の直接対応と共有変数の例 | [QuantifiedMachine](QuantifiedMachine.thy), [QuantifiedExamples](QuantifiedExamples.thy) | `quantified_uniform`, `quantified_machine_iff`, `shared_execution` |
+| 節の具体化と構造的な対応条件 | [FocusHH](FocusHH.thy), [MillerHH](MillerHH.thy), [StructuralHH](StructuralHH.thy) | `focused_U`, `safe_machine`, `structural_machine` |
 | コアの判断を原子として符号化する方法とその限界 | [BridgeHH](BridgeHH.thy) | `LJ_machine_iff`, `native_separation` |
 
 以下のコマンドはリポジトリのルートで実行する。
@@ -154,6 +159,47 @@ D ::= G ⊃ p(v(x))
 この範囲では利用者が導出ごとのパターン条件を仮定する必要はない。
 任意の量化子交替、多引数の構成子・高階変数、複数の独立した存在変数、
 節ごとの全称量化、動的述語呼出しはこの定理の対象外である。
+
+## 量化と節選択の一般化
+
+[FocusHH.thy](FocusHH.thy) の `focused_U` は任意の文脈で U と
+ゴール簡約 `reduceF` の同値を示す。原子ゴールでは一つの節を選び、
+`selectF` がその節の全称変数を具体化し、含意の前件を解く。
+`opensF` は節の具体化と前件の列挙だけを行う。選択ごとに具体化は独立である。
+`focused_LJ` は有限の G4/D4 問題について LJ との同値を与える。
+
+[MillerHH.thy](MillerHH.thy) の `safe_machine` は
+`safeM C P X g` のもとで通常の uniform 証明の存在と WAM の成功を同値にする。
+`completeM` は両エンジンでの最終的な成功と可視変数に関する因数分解を与える。
+`safeG` と `safeD` は構文を再帰的に調べる。局所節は将来導入される
+固有変数の下でも使用でき、節の変数は使用時の環境に対して raising する。
+`stableM` は各項について、型に合う閉じた剛体正規形による部分的な置換と
+将来の証人型列の拡張のすべてに対しパターン検査を要求する。
+この十分条件は証明探索や制約プールを参照しない。有限の構文検査による
+判定手続きや、通常の Miller 条件からこの十分条件への含意は示していない。
+
+[StructuralHH.thy](StructuralHH.thy) の `structural` ロケールは、
+ソース式と機械側のゴール、文脈、環境、証人型列、将来取り得る代入の集合を
+対応付ける関係 A を引数に取る。`layer` は一段の構造的な対応を指定する。
+
+* 連言の右側では左側が導入した証人とそこで確定した選択を引き継ぐ。
+* 全称ゴールでは十分新しいすべての固有記号について対応を求める。
+  存在ゴールでは正の証人と機械側の割当てを両方向に対応付ける。
+* 原子では `opensF` の各具体化と、`alloc` で新たに変数を確保した節との照合を
+  両方向に対応付ける。前件は高々一つで、事実の本体は真とする。連言は一つの前件内で扱える。
+
+`structural_uniform` は初期状態の対応 `linked` から U と uniform の同値を、
+`structural_machine` はさらに有限の G4/D4 問題と `safeM` から LJ と WAM の同値を導く。
+`aligned_uniform` と `aligned_machine` は具体的な代入集合 `extensionsS` から始める。
+`openS` はどの型列拡張にも証人があり、既に確保した変数上で一致する
+型付き代入への変更を許す条件である。`initialS`、`inhabitS`、`narrowS`
+が初期状態、証人の取り出し、型列の中間点への制限を扱う。
+
+いずれも条件付きである。一般の Miller 構文に対する A の構成、各段階での `openS`、
+`layer` の成立、`safeM` の導出は未証明である。
+[実行テスト](../verification/miller.queries) では ∃f ∀x ∃g ∀y ∀z の下で
+二引数の f と g を使い、[全称節](../verification/miller.lp) を呼ぶ。
+f x y が z に依存できない例と、g y z が raising により x に依存できる例を含む。
 
 ## 基礎 Horn 節による判断の符号化
 

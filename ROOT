@@ -21,3 +21,4 @@ session LP_HOHH in Proof = LP_Search +
   HOHH
   DirectHH BridgeHH
   QuantifiedHH PatternHH QuantifiedMachine QuantifiedExamples
+  MillerHH FocusHH StructuralHH
