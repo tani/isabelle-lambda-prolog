@@ -12,3 +12,7 @@ session LP_Search in Logic = LP_Kernel +
  options [document=false,quick_and_dirty=false]
  theories Unified
  export_files (in "generated") [1] "*:code/**"
+
+session LP_HOHH in Proof = LP_Search +
+ options [document=false,quick_and_dirty=false]
+ theories HOHH Uniformization

@@ -90,3 +90,53 @@ ISABELLE="$(command -v isabelle)" ./rebuild.sh --scala-only
 `./rebuild.sh` 単体で通常の増分ビルド、コード生成、コンパイル、テストまで行う。Isabelle2026 同梱の Scala と JDK を用いる。配布物の `Logic/generated/code/LP.scala` は `export_code` の出力そのもの。`lib/lp.jar` はこれと `src/Main.scala`、`src/Tests.scala` をコンパイルしたもの。コンパイラは生成コードの部分関数 `nth` と、大文字小文字だけが違うクラス名について警告を出す。クラスをファイルシステムに個別に展開せず JAR に出力している。
 
 `verification` にクリーンビルド、監査、Scala コンパイル、実行のログと SHA-256 一覧を収録した。監査は `Logic/Unified.thy` の ML ブロックで主要定理群の推移的依存関係を `Thm_Deps.all_oracles` で調べる。証明の省略や追加公理を導入していない。
+
+## HOHH コアとの対応（LP_HOHH）
+
+`isabelle build -d . LP_HOHH` で [Proof/HOHH.thy](Proof/HOHH.thy) を検証する。
+`uniform` は単相の局所節・原子呼出し・等号を持つこのコアの uniform proof 判断。
+`hh` の連言規則は左右の部分証明を要求し、含意規則は局所節を仮定に加える。
+全称導入では固有変数を導入し、存在導入と節の具体化では可視な固有変数上に
+raising した証人を型付き同時代入 s から読む。通常の判断では等式と節頭を
+代入後の βη 同値で判定し、補助注釈は空のまま。探索深さ、継続、命令、MGU は参照しない。
+
+* `machine_uniform` は機械の各回答の主代入に対する通常の証明の存在を保証する。
+* `correspondence` は、証人型列 V、代入 s、型環境 H、最終注釈 S を固定して、
+  適格な証明かつ S がパターンであることと、操作的成功かつ s が S を解くことの同値を述べる。
+  適格性は等式・節頭照合ごとに左から先行制約の確定値を伝播し、証人の型列が V の接頭辞で、
+  元の制約と伝播後の制約が型環境の拡張に対して整合し、伝播後の制約が Miller パターンとなることを要求する。
+* `computed_answer` はこの条件の下で、十分大きなすべての深さで両エンジンが返す
+  同じ主解を通して、問い合わせ変数上の s が βη を法として因数分解できることを保証する。
+
+一般の高階直観主義シーケント計算の uniformization や、全 HOHH に対する無条件の完全性は扱わない。
+既存の構文・束縛環境・raising・原子呼出しの分類を共有する。例えば
+`F a = b` には定数関数の証人があるが、空の先行制約ではパターン条件を満たさない。
+
+## 高階直観主義論理の uniformization
+
+[Proof/Uniformization.thy](Proof/Uniformization.thy) は Miller, Nadathur,
+Pfenning & Scedrov, [Uniform proofs as a foundation for logic programming](https://doi.org/10.1016/0168-0072(91)90068-W)
+(1991), §§5–6, Theorem 5 に沿って、次の同値を証明する。
+
+```
+finite P ⟹ (⋀a. a ∈ P ⟹ ∃d. D4 d ∧ d [] = a) ⟹ G4 g ⟹
+  LJ P (g []) = U P (g [])
+```
+
+* `LJ` は集合文脈・単一後件・原子的初期式を持つカットなしの直観主義シーケント計算。
+  選言左・存在左・偽左も使え、全称左・存在右で任意の型付き項を許す。
+  `U` は非原子的な後件に右規則を要求し、証人を正の項に限定する。
+* 式と項は既存の de Bruijn 項の βη 商。量化子の本体に項を適用して具体化する。
+  固有変数規則は十分大きいすべての添字で前提を要求する cofinite 形式。
+  `signatureHH` は型環境と量化子の型番号表をパラメータとする。
+* `G4` と `D4` は代入引数列を受け取るテンプレートの相互帰納的文法。
+  正性を `pos` と代入の可換性、剛性を全具体化での原子性で表す。
+  `grammar` が対になった代入の補題を与える。`pos_type` は偽と含意を真と定数関数へ
+  置き換える操作の型保存、`permute` は原子に対する文脈変換の一般化、
+  `transform` は証人の正化と左規則の移動を同時に証明する。
+* カット除去、原論文の β のみの構文からこの表現への翻訳、上の実行コアの
+  `uniform` と本理論の `U` の相互翻訳は、この定理に含まれない。
+  この同値には Miller パターン制限も探索深さ制限もない。
+
+`isabelle build -d . LP_HOHH` の後に
+`isabelle build_log -v LP_HOHH | grep 'no oracle dependencies'` で両理論の監査結果を確認できる。
